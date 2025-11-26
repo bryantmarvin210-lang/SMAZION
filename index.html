@@ -1,0 +1,330 @@
+<!-- Simpan sebagai index.html -->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Toko Kaset PS1 - Demo</title>
+  <style>
+    /* Reset & dasar */
+    *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f6f7fb;color:#111}
+    .container{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:20px;margin:0}
+    .note{font-size:13px;color:#444}
+
+    /* layout */
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:20px;margin-top:18px}
+    @media(max-width:880px){.grid{grid-template-columns:1fr;padding-bottom:20px} .sidebar{order:-1}}
+
+    /* produk */
+    .products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    @media(max-width:640px){.products{grid-template-columns:1fr}}
+    .card{background:#fff;border-radius:8px;padding:12px;box-shadow:0 6px 18px rgba(8,22,48,0.06);display:flex;gap:12px}
+    .thumb{width:110px;height:110px;background:#eee;border-radius:6px;flex:0 0 110px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px}
+    .meta{flex:1}
+    .meta h3{margin:0 0 6px 0;font-size:16px}
+    .meta p{margin:0 0 8px 0;color:#666;font-size:13px}
+    .meta .price{font-weight:700;color:#0b6cff}
+    .btn{display:inline-block;padding:8px 10px;border-radius:6px;background:#0b6cff;color:#fff;text-decoration:none;font-weight:600;border:none;cursor:pointer}
+    .btn.secondary{background:#f1f5ff;color:#0b6cff;border:1px solid #dfe9ff}
+    .small{font-size:13px;color:#555}
+
+    /* sidebar/cart */
+    .sidebar{background:#fff;border-radius:8px;padding:14px;box-shadow:0 6px 18px rgba(8,22,48,0.06)}
+    .cart-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #eee}
+    .cart-item:last-child{border-bottom:0}
+    .cart-summary{margin-top:12px;padding-top:12px;border-top:1px solid #f0f0f0}
+    input[type="text"], input[type="number"]{padding:8px;border-radius:6px;border:1px solid #ddd;width:100%}
+    .muted{color:#777;font-size:13px}
+
+    /* footer */
+    footer{margin-top:24px;text-align:center;color:#666;font-size:13px;padding:20px 0}
+    .flex{display:flex;gap:8px;align-items:center}
+    .badge{background:#eaf0ff;color:#0b6cff;padding:4px 8px;border-radius:999px;font-weight:600;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Toko Retro — Kaset PS1</h1>
+        <div class="note">Kaset asli & bekas. Info stok & offline store di bawah.</div>
+      </div>
+      <div class="flex">
+        <div class="badge">Online Only</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- KIRI: Daftar produk -->
+      <main>
+        <section>
+          <h2 style="font-size:16px;margin:14px 0">Produk</h2>
+          <div class="products" id="productList">
+            <!-- Produk akan di-render lewat JS -->
+          </div>
+        </section>
+
+        <section style="margin-top:18px">
+          <h2 style="font-size:16px;margin:0 0 8px 0">Tentang Offline Store</h2>
+          <p class="muted" id="offlineInfo">Kami hanya melayani penjualan <strong>online</strong>. Jika ada perubahan (offline store buka) akan kami informasikan.</p>
+        </section>
+      </main>
+
+      <!-- KANAN: Cart / voucher -->
+      <aside class="sidebar">
+        <h3 style="margin:0 0 10px 0">Keranjang</h3>
+        <div id="cartItems">
+          <div class="muted">Belum ada barang di keranjang.</div>
+        </div>
+
+        <div class="cart-summary">
+          <label class="small">Kode voucher</label>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="voucherInput" type="text" placeholder="KETIK KODE (contoh: DISKON150)"/>
+            <button class="btn secondary" id="applyVoucher">Pakai</button>
+          </div>
+          <div id="voucherMsg" class="muted" style="margin-top:8px"></div>
+
+          <div style="margin-top:12px">
+            <div class="flex" style="justify-content:space-between"><div class="small">Subtotal</div><div id="subtotal">Rp0</div></div>
+            <div class="flex" style="justify-content:space-between;margin-top:6px"><div class="small">Potongan</div><div id="discount">Rp0</div></div>
+            <div class="flex" style="justify-content:space-between;font-weight:700;margin-top:10px"><div>Total</div><div id="total">Rp0</div></div>
+          </div>
+
+          <button id="checkoutBtn" class="btn" style="width:100%;margin-top:12px">Checkout</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <div>Contoh demo — ubah teks, gambar, & produk sesuai kebutuhanmu.</div>
+    </footer>
+  </div>
+
+  <script>
+    /***********************
+     * Data produk contoh
+     * Ubah list ini sesuai produk kamu
+     ***********************/
+    const products = [
+      {
+        id: 'ps1-ff7',
+        title: 'Final Fantasy VII (Disc 1)',
+        desc: 'Kaset PS1 original. Kondisi bekas - ada gores kecil.',
+        price: 120000,
+        img: '',
+      },
+      {
+        id: 'ps1-ff7-2',
+        title: 'Final Fantasy VII (Disc 2)',
+        desc: 'Lanjutan Disc 2. Pastikan punya Disc 1.',
+        price: 120000,
+        img: '',
+      },
+      {
+        id: 'ps1-metal',
+        title: 'Metal Gear Solid',
+        desc: 'Kaset PS1 original lengkap.',
+        price: 90000,
+        img: '',
+      },
+      {
+        id: 'ps1-resi',
+        title: 'Resident Evil Director\'s Cut',
+        desc: 'Kaset PS1 - bagus untuk koleksi.',
+        price: 110000,
+        img: '',
+      }
+    ];
+
+    /***********************
+     * Voucher contoh
+     * Format: kode -> {type: 'fixed'|'percent', value, quota}
+     * quota: berapa kali voucher bisa dipakai (diperlukan per-sesi demo)
+     ***********************/
+    const vouchers = {
+      'DISKON150': { type: 'fixed', value: 15000, quota: 50 }, // contoh: potongan Rp15.000
+      'SALE10': { type: 'percent', value: 10, quota: 100 } // contoh: 10% off
+    };
+
+    // keranjang sederhana (in-memory)
+    let cart = {};
+    let appliedVoucher = null;
+
+    // helper format rupiah
+    function toRp(v){
+      return 'Rp' + v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // render produk
+    function renderProducts(){
+      const wrap = document.getElementById('productList');
+      wrap.innerHTML = '';
+      products.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="thumb">GAM</div>
+          <div class="meta">
+            <h3>${p.title}</h3>
+            <p class="small">${p.desc}</p>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+              <div class="price">${toRp(p.price)}</div>
+              <button class="btn" data-id="${p.id}" style="margin-left:auto">Add</button>
+            </div>
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      // tombol add
+      wrap.querySelectorAll('button.btn').forEach(b=>{
+        b.addEventListener('click',()=> addToCart(b.dataset.id));
+      });
+    }
+
+    // add ke cart
+    function addToCart(id){
+      if(!cart[id]) cart[id] = { ...products.find(p=>p.id===id), qty:0 };
+      cart[id].qty++;
+      renderCart();
+    }
+
+    function removeFromCart(id){
+      if(!cart[id]) return;
+      cart[id].qty--;
+      if(cart[id].qty<=0) delete cart[id];
+      renderCart();
+    }
+
+    // render cart
+    function renderCart(){
+      const el = document.getElementById('cartItems');
+      el.innerHTML = '';
+      const ids = Object.keys(cart);
+      if(ids.length===0){
+        el.innerHTML = '<div class="muted">Belum ada barang di keranjang.</div>';
+      } else {
+        ids.forEach(id=>{
+          const item = cart[id];
+          const row = document.createElement('div');
+          row.className = 'cart-item';
+          row.innerHTML = `
+            <div>
+              <div style="font-weight:700">${item.title}</div>
+              <div class="muted">x ${item.qty} • ${toRp(item.price)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="margin-bottom:6px">${toRp(item.price * item.qty)}</div>
+              <div style="display:flex;gap:6px;justify-content:flex-end">
+                <button class="btn secondary" data-id="${id}" data-op="minus">-</button>
+                <button class="btn" data-id="${id}" data-op="plus">+</button>
+              </div>
+            </div>
+          `;
+          el.appendChild(row);
+        });
+
+        // event plus/minus
+        el.querySelectorAll('button').forEach(btn=>{
+          btn.addEventListener('click', ()=> {
+            const id = btn.dataset.id;
+            const op = btn.dataset.op;
+            if(op==='plus') addToCart(id);
+            else removeFromCart(id);
+          });
+        });
+      }
+      updateSummary();
+    }
+
+    // hitung subtotal, diskon, total
+    function updateSummary(){
+      const subtotal = Object.values(cart).reduce((s,i)=> s + i.price * i.qty, 0);
+      document.getElementById('subtotal').innerText = toRp(subtotal);
+
+      let discount = 0;
+      if(appliedVoucher && subtotal>0){
+        const v = vouchers[appliedVoucher.code];
+        if(v){
+          if(v.type === 'fixed') {
+            // pastikan kuota masih ada
+            if(v.used < v.quota){
+              discount = Math.min(v.value, subtotal);
+            } else {
+              document.getElementById('voucherMsg').innerText = 'Kode sudah mencapai kuota pemakaian.';
+              appliedVoucher = null;
+            }
+          } else if(v.type === 'percent') {
+            discount = Math.floor(subtotal * v.value / 100);
+            if(v.used >= v.quota){
+              document.getElementById('voucherMsg').innerText = 'Kode sudah mencapai kuota pemakaian.';
+              appliedVoucher = null;
+            }
+          }
+        }
+      }
+
+      document.getElementById('discount').innerText = toRp(discount);
+      document.getElementById('total').innerText = toRp(Math.max(0, subtotal - discount));
+    }
+
+    // apply voucher
+    document.getElementById('applyVoucher').addEventListener('click', ()=>{
+      const code = document.getElementById('voucherInput').value.trim().toUpperCase();
+      if(!code){ document.getElementById('voucherMsg').innerText = 'Masukkan kode voucher.'; return; }
+      const v = vouchers[code];
+      if(!v){ document.getElementById('voucherMsg').innerText = 'Kode voucher tidak ditemukan.'; return; }
+
+      // siapkan properti used
+      if(typeof v.used === 'undefined') v.used = 0;
+
+      // simpan applied
+      appliedVoucher = { code };
+      document.getElementById('voucherMsg').innerText = `Voucher ${code} diterapkan. Estimasi potongan akan muncul di ringkasan. (Kuota sisa: ${Math.max(0, v.quota - v.used)})`;
+      updateSummary();
+    });
+
+    // checkout (demo)
+    document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+      const subtotal = Object.values(cart).reduce((s,i)=> s + i.price * i.qty, 0);
+      if(subtotal===0){ alert('Keranjang kosong.'); return; }
+
+      // terapkan voucher (demo: tambahkan used jika berhasil)
+      if(appliedVoucher){
+        const v = vouchers[appliedVoucher.code];
+        if(v && v.used < v.quota){
+          v.used++;
+          alert('Checkout sukses!\nTotal dibayar: ' + document.getElementById('total').innerText + '\nVoucher ' + appliedVoucher.code + ' terpakai. (sisa kuota: ' + (v.quota - v.used) + ')');
+        } else {
+          alert('Checkout sukses!\nTotal dibayar: ' + document.getElementById('total').innerText);
+        }
+      } else {
+        alert('Checkout sukses!\nTotal dibayar: ' + document.getElementById('total').innerText);
+      }
+
+      // reset demo
+      cart = {};
+      appliedVoucher = null;
+      document.getElementById('voucherInput').value = '';
+      document.getElementById('voucherMsg').innerText = '';
+      renderCart();
+    });
+
+    // inisialisasi voucher quota copy agar demo safe
+    (function initVouchers(){
+      // pastikan tiap voucher ada properti used
+      Object.keys(vouchers).forEach(k=>{ if(typeof vouchers[k].used === 'undefined') vouchers[k].used = 0; });
+    })();
+
+    // inisialisasi
+    renderProducts();
+    renderCart();
+
+    // opsi: ubah teks offline store jika kamu punya toko offline:
+    // document.getElementById('offlineInfo').innerHTML = 'Kunjungi toko offline kami di ...';
+  </script>
+</body>
+</html>
